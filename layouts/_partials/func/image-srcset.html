@@ -1,0 +1,27 @@
+{{- /*
+  Site override of the theme's func/image-srcset.html: same behaviour
+  (Params.imageWidths, never upscale, `src` nearest 800px), but every
+  candidate is re-encoded to Params.imageFormat (e.g. "webp") when set.
+
+  Takes: an image resource.
+  Returns: dict with "srcset" (string) and "src" (an image resource).
+*/ -}}
+{{- $img := . -}}
+{{- $fmt := site.Params.imageFormat | default "" -}}
+{{- $widths := site.Params.imageWidths | default (slice 480 800 1200 1600) -}}
+{{- $candidates := slice -}}
+{{- range $widths -}}
+  {{- if lt . $img.Width -}}
+    {{- $candidates = $candidates | append ($img.Resize (trim (printf "%dx %s" . $fmt) " ")) -}}
+  {{- end -}}
+{{- end -}}
+{{- $full := $img -}}
+{{- with $fmt -}}{{- $full = $img.Process . -}}{{- end -}}
+{{- $candidates = $candidates | append $full -}}
+{{- $srcset := slice -}}
+{{- $src := index $candidates 0 -}}
+{{- range $candidates -}}
+  {{- $srcset = $srcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+  {{- if le .Width 800 -}}{{- $src = . -}}{{- end -}}
+{{- end -}}
+{{- return (dict "srcset" (delimit $srcset ", ") "src" $src) -}}

@@ -1,0 +1,12 @@
+{{- /* GitHub / LinkedIn icons at the right of the navbar (Params.headerLinks). */ -}}
+{{- with site.Params.headerLinks }}
+<ul class="navbar-nav header-links">
+  {{- range . }}
+  <li class="nav-item">
+    <a class="nav-link" href="{{ .href }}" title="{{ .title }}" aria-label="{{ .title }}" rel="me noopener noreferrer">
+      <span class="{{ .icon }}" aria-hidden="true"></span><span class="d-md-none">&nbsp;{{ .title }}</span>
+    </a>
+  </li>
+  {{- end }}
+</ul>
+{{- end }}

@@ -1,0 +1,8 @@
+# Hugo
+/public/
+/resources/
+.hugo_build.lock
+
+# Local secrets (Source Résumé Doc ID)
+.env
+.DS_Store

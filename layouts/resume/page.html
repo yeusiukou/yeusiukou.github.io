@@ -1,0 +1,11 @@
+{{ define "main" }}
+  <div class="container" role="main">
+    <div class="row">
+      <div class="col-md-10 offset-md-1">
+        <article role="main" class="blog-post resume">
+          {{ .RenderString (dict "display" "block") (partial "func/resume-markdown.html" .) }}
+        </article>
+      </div>
+    </div>
+  </div>
+{{ end }}

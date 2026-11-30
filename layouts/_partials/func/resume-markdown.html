@@ -1,0 +1,80 @@
+{{- /*
+  Builds the Résumé page body from the Source Résumé (a Google Doc).
+
+  1. Fetches the Doc's Markdown export (Doc ID from Params.resumeDocID,
+     i.e. the HUGO_PARAMS_RESUMEDOCID environment variable).
+  2. Removes Private details (phone numbers) and fails the build if any
+     survive, so a page containing one is never published.
+  3. Turns the Doc's tab-aligned layout into headings and meta lines:
+       **SKILLS**                      -> ## Skills
+       **RBC <tabs> Mar 2023 - Present** -> ### RBC
+       Lead Developer <tabs> Calgary, AB -> *Lead Developer* · Calgary, AB · Mar 2023 - Present
+  Any other leftover tab run becomes " · ".
+
+  Takes: the page. Returns: a Markdown string.
+*/ -}}
+{{- $id := site.Params.resumeDocID -}}
+{{- if not $id -}}
+  {{- errorf "résumé: the Source Résumé Doc ID is not set. Export HUGO_PARAMS_RESUMEDOCID (see README.md)." -}}
+{{- end -}}
+{{- $url := printf "https://docs.google.com/document/d/%s/export?format=md" $id -}}
+{{- $md := "" -}}
+{{- with try (resources.GetRemote $url) -}}
+  {{- with .Err -}}
+    {{- errorf "résumé: could not fetch the Source Résumé: %s" . -}}
+  {{- else with .Value -}}
+    {{- $md = .Content -}}
+  {{- end -}}
+{{- end -}}
+{{- if not (strings.TrimSpace $md) -}}
+  {{- errorf "résumé: the Source Résumé could not be found or was empty. Check the Doc ID and that the Doc is shared as 'Anyone with the link'." -}}
+{{- end -}}
+{{- if findRE `(?i)<!doctype html|<html` $md 1 -}}
+  {{- errorf "résumé: Google returned an HTML page instead of Markdown. Is the Doc still shared as 'Anyone with the link'?" -}}
+{{- end -}}
+
+{{- /* Private details: North American phone numbers, with an adjacent ❖ separator. */ -}}
+{{- $phone := `(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}` -}}
+{{- $md = replaceRE (printf `[ \t]*❖[ \t]*%s` $phone) "" $md -}}
+{{- $md = replaceRE (printf `%s[ \t]*❖[ \t]*` $phone) "" $md -}}
+{{- $md = replaceRE $phone "" $md -}}
+{{- if findRE $phone $md 1 -}}
+  {{- errorf "résumé: a phone number survived redaction; refusing to publish the Résumé page." -}}
+{{- end -}}
+
+{{- $out := slice -}}
+{{- $date := "" -}}
+{{- $seenName := false -}}
+{{- range split (replace $md "\r" "") "\n" -}}
+  {{- $l := strings.TrimRight " \t" . -}}
+  {{- if not (strings.TrimSpace $l) -}}
+    {{- $out = $out | append "" -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- /* The name is already the site title. */ -}}
+  {{- if and (not $seenName) (strings.Contains $l site.Params.author.name) -}}
+    {{- $seenName = true -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $section := findRESubmatch `^\*\*([A-Z][A-Z &/,-]*[A-Z])\s*\*\*$` $l 1 -}}
+  {{- $org := findRESubmatch `^\*\*([^*\t]+?)[ ]*\t[\t ]*([^*]+?)\s*\*\*$` $l 1 -}}
+  {{- $meta := findRESubmatch `^([^\t]+?)[ ]*\t[\t ]*(.+)$` $l 1 -}}
+  {{- if $section -}}
+    {{- $out = $out | append (printf "## %s" (title (lower (index $section 0 1)))) -}}
+    {{- $date = "" -}}
+  {{- else if $org -}}
+    {{- $out = $out | append (printf "### %s" (strings.TrimSpace (index $org 0 1))) -}}
+    {{- $date = index $org 0 2 -}}
+  {{- else if and $date $meta -}}
+    {{- $out = $out | append (printf "*%s* · %s · %s" (index $meta 0 1) (index $meta 0 2) $date) "{.resume-meta}" -}}
+    {{- $date = "" -}}
+  {{- else if $date -}}
+    {{- $out = $out | append (printf "*%s* · %s" $l $date) "{.resume-meta}" -}}
+    {{- $date = "" -}}
+  {{- else if strings.Contains $l site.Params.author.email -}}
+    {{- $out = $out | append (replaceRE `[ \t]*❖[ \t]*` " · " $l) "{.resume-contact}" -}}
+  {{- else -}}
+    {{- $out = $out | append (replaceRE `[ ]*\t[\t ]*` " · " $l) -}}
+  {{- end -}}
+{{- end -}}
+{{- return (delimit $out "\n") -}}

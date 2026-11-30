@@ -1,0 +1,24 @@
+{{ define "main" }}
+  <div class="container" role="main">
+    <div class="row">
+      <div class="col-md-10 offset-md-1">
+        <section class="home-intro">
+          {{- with resources.Get "img/profile.jpg" }}
+            {{- $fmt := site.Params.imageFormat | default "jpg" }}
+            {{- $1x := .Fill (printf "200x200 Center %s" $fmt) }}
+            {{- $2x := .Fill (printf "400x400 Center %s" $fmt) }}
+            <img src="{{ $1x.RelPermalink }}" srcset="{{ $1x.RelPermalink }} 1x, {{ $2x.RelPermalink }} 2x" width="160" height="160" alt="{{ site.Params.author.name }}">
+          {{- end }}
+          <div>{{ .Content }}</div>
+        </section>
+        <div class="posts-list">
+          {{ $pag := partial "func/paginate.html" . }}
+          {{ range $pag.Pages }}
+            {{ partial "post_preview.html" . }}
+          {{ end }}
+        </div>
+        {{ partial "paginator.html" . }}
+      </div>
+    </div>
+  </div>
+{{ end }}
