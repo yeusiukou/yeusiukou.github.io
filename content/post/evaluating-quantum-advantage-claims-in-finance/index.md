@@ -2,8 +2,11 @@
 title: "Evaluating Quantum Advantage Claims in Finance"
 date: 2026-05-12
 tags: ["quantum-computing", "finance", "research"]
+image: "header.png"   # featured image in the home page post list
 summary: "In September 2025, IBM and HSBC announced the world's first known quantum-enabled algorithmic trading demonstration, promising a 34% improvement in predictions of financial trading data. A closer look at what that claim — and quantum advantage in finance more broadly — actually rests on."
 ---
+
+![Press coverage of the HSBC–IBM quantum bond-trading announcement: Bloomberg, Fortune, Bloomberg Podcasts and The Quantum Insider](header.png)
 
 *"The first principle is that you must not fool yourself — and you are the easiest person to fool."* 
 

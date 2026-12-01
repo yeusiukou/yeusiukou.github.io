@@ -29,6 +29,7 @@ title = "Alex Yeusiukou"
     weight = 3
 
 [params]
+  homeTitle = "yeusiukou"
   subtitle = "Software engineering & quantum computing"
   mainSections = ["post"]
   dateFormat = "January 2, 2006"

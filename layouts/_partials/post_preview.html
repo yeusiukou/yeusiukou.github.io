@@ -1,0 +1,76 @@
+{{- /* Site override of the theme's post_preview.html. The only change: a
+       post's `image` (or `thumbnail`) is shown full width between the title
+       and the date, like ahelwer.ca, instead of as a 192px square crop. */ -}}
+<article class="post-preview">
+    <a href="{{ .RelPermalink }}">
+        <h2 class="post-title">{{ .Title }}</h2>
+        {{ if .Params.subtitle }}
+        <h3 class="post-subtitle">
+            {{ .Params.subtitle }}
+        </h3>
+        {{ end }}
+    </a>
+
+    {{- /* Full-width featured image between the title and the date. */}}
+    {{- $image := .Params.thumbnail | default .Params.image }}
+    {{- with $image }}
+    <a class="post-feature-image" href="{{ $.RelPermalink }}">
+        {{- with partial "func/image-resource.html" (dict "Page" $ "Src" .) }}
+        {{- $set := partial "func/image-srcset.html" . }}
+        <img src="{{ $set.src.RelPermalink }}" srcset="{{ $set.srcset }}" sizes="(max-width: 768px) 100vw, 900px" width="{{ .Width }}" height="{{ .Height }}" loading="lazy" alt="{{ $.Title }}" />
+        {{- else }}
+        <img src="{{ strings.TrimPrefix "/" . | relURL }}" alt="{{ $.Title }}" loading="lazy" />
+        {{- end }}
+    </a>
+    {{- end }}
+
+    <p class="post-meta">
+        {{ partial "post_meta.html" . }}
+    </p>
+    <div class="post-entry-container">
+        {{ $hasThumbnail := isset .Params "thumbnail" }}
+        {{ $thumbnail := cond $hasThumbnail .Params.thumbnail .Params.image }}
+        {{ if and (not $thumbnail) .Params.video }}
+        <div class="post-image">
+            <a href="{{ .RelPermalink }}">
+                <video loop autoplay muted playsinline>
+                    <source src="{{ strings.TrimPrefix "/" .Params.video | relURL }}">
+                </video>
+            </a>
+        </div>
+        {{ end }}
+        <div class="post-entry">
+            {{/* .RawSummary needs Hugo 0.169, which deprecates .Params.summary. */}}
+            {{ $customSummary := "" }}
+            {{ if ge hugo.Version "0.169.0" }}
+            {{ $customSummary = .RawSummary }}
+            {{ else }}
+            {{ $customSummary = .Params.summary }}
+            {{ end }}
+            {{ if or .Truncated $customSummary (eq .Type "recipe") }}
+            {{ .Summary }}
+            <a href="{{ .RelPermalink }}" class="post-read-more">[{{ i18n "readMore" }}]</a>
+            {{ else }}
+            {{ .Content }}
+            {{ end }}
+        </div>
+    </div>
+
+    {{ if or .Params.categories .Params.tags }}
+    <div class="blog-tags">
+        {{ if .Params.categories }}
+        <span class="blog-tags-label">{{ i18n "categoriesLabel" }}</span>
+        {{ range .GetTerms "categories" }}
+        <a href="{{ .RelPermalink }}" class="blog-tags-category">{{ .Data.Term }}</a>&nbsp;
+        {{ end }}
+        {{ end }}
+        {{ if .Params.tags }}
+        <span class="blog-tags-label">{{ i18n "tagsLabel" | default "Tags: " }}</span>
+        {{ range .GetTerms "tags" }}
+        <a href="{{ .RelPermalink }}">{{ .Data.Term }}</a>&nbsp;
+        {{ end }}
+        {{ end }}
+    </div>
+    {{ end }}
+
+</article>
